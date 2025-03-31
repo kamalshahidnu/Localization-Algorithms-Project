@@ -21,7 +21,7 @@ def load_data(
     return dataset
 
 
-def preprocess(dataset: pykitti.raw) -> pd.DataFrame:
+def preprocess(dataset: pykitti.raw, save: False) -> pd.DataFrame:
     """Preprocess the OXTS data and make a DataFrame."""
 
     # Extract sensor data
@@ -58,12 +58,12 @@ def preprocess(dataset: pykitti.raw) -> pd.DataFrame:
     print("Sample cleaned data:")
     print(df.head())
 
-    # Saving now for reuse in testing (MAYBE DELETE LATER)
-    df.to_csv("kitti_cleaned_data.csv", index=False)
+    if save:
+        df.to_csv(f"kitti_cleaned_data_{DATE}_{DRIVE}.csv", index=False)
 
     return df
 
 
 if __name__ == "__main__":
     dataset = load_data()
-    df = preprocess(dataset)
+    df = preprocess(dataset, save=True)

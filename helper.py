@@ -64,3 +64,23 @@ def compute_lidar_odometry(df: pd.DataFrame) -> pd.DataFrame:
     df["delta_y"] = df["y"].diff().fillna(0)
     df["delta_yaw"] = df["yaw"].diff().fillna(0)
     return df
+
+
+def xy_to_latlon(x, y, origin_lat, origin_lon):
+    """
+    Converts local x, y (in meters) to latitude and longitude using a flat-earth approximation.
+    Parameters:
+    - x, y: arrays or floats of local positions
+    - origin_lat, origin_lon: origin of local frame (in degrees)
+    Returns:
+    - lat, lon arrays in degrees
+    """
+    R = 6378137  # Earth's radius in meters (WGS-84)
+
+    dlat = y / R
+    dlon = x / (R * np.cos(np.deg2rad(origin_lat)))
+
+    lat = origin_lat + np.rad2deg(dlat)
+    lon = origin_lon + np.rad2deg(dlon)
+
+    return lat, lon
