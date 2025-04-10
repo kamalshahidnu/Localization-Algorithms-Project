@@ -8,7 +8,7 @@ from helper import (
     compute_lidar_odometry,
 )
 
-BASEDIR = "./raw_data"
+BASEDIR = "2011_09_26_drive_0005_sync"
 DATE = "2011_09_26"  # Just an example date
 DRIVE = "0005"  # Choose a sequence with GPS + IMU + LiDAR
 

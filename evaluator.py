@@ -38,3 +38,18 @@ def compute_haversine_rmse(df, ekf_estimates):
     rmse = np.sqrt(np.mean(distances**2))
 
     return rmse
+
+def compute_haversine_rmse_pf(df, pf_estimates):
+    """
+    Compute RMSE (in meters) between GPS lat/lon and EKF-estimated lat/lon.
+    """
+    lat_ekf = pf_estimates["pf_lat"].values
+    lon_ekf = pf_estimates["pf_lon"].values
+
+    lat_gps = df["lat"].values
+    lon_gps = df["lon"].values
+
+    distances = haversine_distance(lat_gps, lon_gps, lat_ekf, lon_ekf)
+    rmse = np.sqrt(np.mean(distances**2))
+
+    return rmse
