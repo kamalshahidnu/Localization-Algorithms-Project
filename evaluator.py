@@ -1,5 +1,5 @@
 import numpy as np
-from helper import xy_to_latlon
+import pandas as pd
 
 
 def haversine_distance(lat1, lon1, lat2, lon2):
@@ -24,32 +24,28 @@ def haversine_distance(lat1, lon1, lat2, lon2):
     return R * c  # in meters
 
 
-def compute_haversine_rmse(df, ekf_estimates):
+def compute_haversine_rmse(
+    df: pd.DataFrame, ekf_estimates: pd.DataFrame, algorithm: str
+) -> float:
     """
     Compute RMSE (in meters) between GPS lat/lon and EKF-estimated lat/lon.
     """
-    lat_ekf = ekf_estimates["ekf_lat"].values
-    lon_ekf = ekf_estimates["ekf_lon"].values
+    if algorithm == "ekf":
+        lon_col = "ekf_lon"
+        lat_col = "ekf_lat"
+    elif algorithm == "pf":
+        lon_col = "pf_lon"
+        lat_col = "pf_lat"
+
+    lat_pred = ekf_estimates[lat_col].values
+    lon_pred = ekf_estimates[lon_col].values
 
     lat_gps = df["lat"].values
     lon_gps = df["lon"].values
 
-    distances = haversine_distance(lat_gps, lon_gps, lat_ekf, lon_ekf)
+    distances = haversine_distance(lat_gps, lon_gps, lat_pred, lon_pred)
     rmse = np.sqrt(np.mean(distances**2))
 
-    return rmse
-
-def compute_haversine_rmse_pf(df, pf_estimates):
-    """
-    Compute RMSE (in meters) between GPS lat/lon and EKF-estimated lat/lon.
-    """
-    lat_ekf = pf_estimates["pf_lat"].values
-    lon_ekf = pf_estimates["pf_lon"].values
-
-    lat_gps = df["lat"].values
-    lon_gps = df["lon"].values
-
-    distances = haversine_distance(lat_gps, lon_gps, lat_ekf, lon_ekf)
-    rmse = np.sqrt(np.mean(distances**2))
+    print(f"{algorithm.upper()} RMSE: {rmse:.2f} meters")
 
     return rmse
