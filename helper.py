@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import os
 
 
 def extract_pose_from_oxts(T):
@@ -84,3 +85,35 @@ def xy_to_latlon(x, y, origin_lat, origin_lon):
     lon = origin_lon + np.rad2deg(dlon)
 
     return lat, lon
+
+
+def init_results(data_files):
+    """Initialize results dictionaries and plots."""
+    estimates = {}
+    rmses = {}
+    runtimes = {}
+    for scenario, (date, drive_no) in data_files.items():
+        estimates[scenario] = []
+        rmses[scenario] = []
+        runtimes[scenario] = []
+
+    return estimates, rmses, runtimes
+
+
+def init_plots(plots_dir):
+    """Initialize plots."""
+    if not os.path.exists(plots_dir):
+        os.makedirs(plots_dir)
+
+    trajectories_plot = f"{plots_dir}/trajectories.html"
+    rmses_plot = f"{plots_dir}/rmse_bars.html"
+    runtimes_plot = f"{plots_dir}/runtimes.html"
+
+    if os.path.exists(trajectories_plot):
+        os.remove(trajectories_plot)
+    if os.path.exists(rmses_plot):
+        os.remove(rmses_plot)
+    if os.path.exists(runtimes_plot):
+        os.remove(runtimes_plot)
+
+    return trajectories_plot, rmses_plot, runtimes_plot

@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import time
 
 
 def haversine_distance(lat1, lon1, lat2, lon2):
@@ -49,3 +50,19 @@ def compute_haversine_rmse(
     print(f"{algorithm.upper()} RMSE: {rmse:.2f} meters")
 
     return rmse
+
+
+def time_function(func):
+    """
+    Wrapper function to calculate the execution time of a given function.
+    """
+
+    def wrapper(*args, **kwargs):
+        start_time = time.time()
+        result = func(*args, **kwargs)
+        end_time = time.time()
+        elapsed_time = end_time - start_time
+        print(f"Runtime: {elapsed_time:.4f} sec")
+        return result, elapsed_time
+
+    return wrapper

@@ -16,20 +16,19 @@ from helper import (
 BASE_URL = "https://s3.eu-central-1.amazonaws.com/avg-kitti/raw_data/"
 RAW_DATA_FOLDER = f"./raw_data/"
 PROCESSED_DATA_FOLDER = f"./processed_data/"
-DATA_FILES = {"city": ["2011_09_26", "0001"]}  # Format is {scenario: [date, drive]}
 
 
 def fetch_data(
+    data_files: Dict,
     base_url: str = BASE_URL,
     dest_folder: str = RAW_DATA_FOLDER,
-    data_files: Dict = DATA_FILES,
 ) -> None:
     """
     Download the KITTI dataset files from the specified base URL to the destination folder.
     """
 
     for scenario, (date, drive_no) in data_files.items():
-        filepath = dest_folder + date
+        filepath = dest_folder + date + "/" + date + "_drive_" + drive_no + "_sync/"
         # Check if the file already exists
         if os.path.exists(filepath):
             print(f"\n{scenario} files already exist. Skipping download.")
@@ -93,7 +92,7 @@ def download_data(url: str, dest_folder: str) -> None:
 
 
 def load_data(
-    data_files: Dict = DATA_FILES,
+    data_files: Dict,
 ) -> Dict:
     """Load the raw data from pykitti dataset."""
     fetch_data(data_files=data_files)
@@ -110,16 +109,8 @@ def preprocess_data(
 
     preprocessed_data = {}  # Format = {scenario: DataFrame}
     for scenario, dataset in datasets.items():
+        print(f"\nPreprocessing {scenario} data.")
         csv_name = f"processed_data_{scenario}.csv"
-        csv_filepath = dest_folder + csv_name
-
-        # Check if the file already exists
-        if os.path.exists(csv_filepath):
-            print(f"\nFile {csv_name} already exists. Skipping processing.")
-            preprocessed_data[scenario] = pd.read_csv(csv_filepath)
-            continue
-
-        print(f"\nPreprocessing {scenario} data")
         df = preprocess(dataset)
         preprocessed_data[scenario] = df
 
@@ -130,6 +121,7 @@ def preprocess_data(
 
             df.to_csv(dest_folder + csv_name, index=False)
 
+        print(f"...Preprocessed {scenario} data.")
     return preprocessed_data
 
 
