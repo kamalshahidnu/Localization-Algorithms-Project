@@ -91,7 +91,7 @@ def run_ekf(df: pd.DataFrame) -> pd.DataFrame:
 
 
 @time_function
-def run_pf(df: pd.DataFrame, num_particles: int = 100) -> pd.DataFrame:
+def run_pf(df: pd.DataFrame, num_particles: int = 5000) -> pd.DataFrame:
     """
     Runs a Particle Filter for localization on KITTI data.
 
@@ -111,7 +111,7 @@ def run_pf(df: pd.DataFrame, num_particles: int = 100) -> pd.DataFrame:
         [df.loc[0, "x"], df.loc[0, "y"], df.loc[0, "yaw"], df.loc[0, "v"]]
     )
     # Initial covariance (tune as needed)
-    cov_init = np.diag([0.5, 0.5, 0.1, 0.5])
+    cov_init = np.diag([0.5, 0.5, 0.5, 0.5])
     # Sample initial particles from a multivariate normal distribution
     particles = np.random.multivariate_normal(init_state, cov_init, size=num_particles)
     # Initialize uniform particle weights
@@ -125,8 +125,8 @@ def run_pf(df: pd.DataFrame, num_particles: int = 100) -> pd.DataFrame:
     sigma_yaw_noise = 0.01  # yaw noise standard deviation
     sigma_pos_noise = 0.1  # position noise standard deviation
 
-    # Measurement noise parameter (assumed GPS noise, in meters)
-    sigma_meas = 1.0
+    # Measurement noise parameter 
+    sigma_meas = 0.8
 
     # ----- Particle Filter Iteration -----
     for i in range(len(df)):
