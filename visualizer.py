@@ -2,10 +2,10 @@ import plotly.graph_objects as go
 import pandas as pd
 from ast import Dict
 
-COLOR_MAP = {"ekf": "red", "pf": "green", "gps": "blue"}
+COLOR_MAP = {"ekf": "red", "pf": "green", "gps": "blue", "fg": "purple"}
 
 
-def plot_trajectories(gps_df, ekf_estimates, pf_estimates, scenario):
+def plot_trajectories(gps_df, ekf_estimates, pf_estimates, fg_estimates, scenario):
     """
     Plots the GPS trajectory from KITTI vs estimated trajectories.
 
@@ -13,7 +13,8 @@ def plot_trajectories(gps_df, ekf_estimates, pf_estimates, scenario):
     - gps_df: pandas DataFrame with columns 'lat', 'lon' (GPS ground truth)
     - ekf_estimates: pandas DataFrame with columns containing EKF estimates of 'lat', 'lon'
     - pf_estimates: pandas DataFrame with columns containing PF estimates of 'lat', 'lon'
-    """
+    - fg_estimates: DataFrame with Factor Graph estimates (must have 'fg_lat' and 'fg_lon' columns)
+    - scenario: A string specifying the scenario name for the plot title    """
     fig = go.Figure()
 
     # Add GPS trajectory
@@ -30,6 +31,7 @@ def plot_trajectories(gps_df, ekf_estimates, pf_estimates, scenario):
     # Add EKF and PF trajectories
     add_line(fig, ekf_estimates, "ekf")
     add_line(fig, pf_estimates, "pf")
+    add_line(fig, fg_estimates, "fg")
 
     # Update layout
     fig.update_layout(
@@ -79,10 +81,10 @@ def plot_bar_graph(metric_values: Dict, metric: str):
     """
     fig = go.Figure()
     scenarios = list(metric_values.keys())
+    algorithms_to_plot = ["ekf", "pf", "fg"]
 
-    for i, (algo, color) in enumerate(COLOR_MAP.items()):
-        if algo == "gps":
-            continue
+    for i, algo in enumerate(algorithms_to_plot):
+        color = COLOR_MAP[algo]
         fig.add_trace(
             go.Bar(
                 name=algo.upper(),

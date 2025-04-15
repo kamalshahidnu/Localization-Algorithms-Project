@@ -1,9 +1,10 @@
 from data import load_data, preprocess_data
 
-from algorithms import run_ekf, run_pf
+from algorithms import run_ekf, run_pf, run_factor_graph
 from visualizer import plot_trajectories, plot_bar_graph
 from evaluator import compute_haversine_rmse
 from helper import init_results, init_plots
+from algorithms import run_ekf, run_pf, run_factor_graph
 
 PLOTS_DIR = "plots/"
 
@@ -39,12 +40,20 @@ for scenario, df in processed_data.items():
     estimates[scenario].append(pf_estimates)
     rmses[scenario].append(pf_rmse)
     runtimes[scenario].append(pf_time)
+    
+    # Factor Graph
+    print("\nFactor Graph SLAM")
+    fg_estimates, fg_time = run_factor_graph(df)
+    fg_rmse = compute_haversine_rmse(df, fg_estimates, algorithm="fg")
+    estimates[scenario].append(fg_estimates)
+    rmses[scenario].append(fg_rmse)
+    runtimes[scenario].append(fg_time)
 
 # Plot trajectories for each scenario
 for scenario, algo_estimates in estimates.items():
-    ekf_estimates, pf_estimates = algo_estimates
+    ekf_estimates, pf_estimates, fg_estimates = algo_estimates
     df = processed_data[scenario]
-    fig = plot_trajectories(df, ekf_estimates, pf_estimates, scenario)
+    fig = plot_trajectories(df, ekf_estimates, pf_estimates, fg_estimates, scenario)
     with open(trajectories_plot, "a") as f:
         f.write(fig.to_html(full_html=False, include_plotlyjs="cdn"))
 

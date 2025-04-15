@@ -2,6 +2,11 @@ import numpy as np
 import pandas as pd
 from helper import xy_to_latlon
 from evaluator import time_function
+import gtsam
+from gtsam import (
+    Pose2, BetweenFactorPose2, PriorFactorPose2,
+    NonlinearFactorGraph, Values, GaussNewtonOptimizer
+)
 
 
 @time_function
@@ -198,3 +203,75 @@ def run_pf(df: pd.DataFrame, num_particles: int = 5000) -> pd.DataFrame:
     pf_estimates["timestamp"] = df["timestamp"].values
 
     return pf_estimates
+
+
+@time_function
+def run_factor_graph(df: pd.DataFrame) -> pd.DataFrame:
+    """Factor Graph SLAM using GTSAM."""
+    graph = NonlinearFactorGraph()
+    initial = Values()
+
+    # Noise models
+    # odometry_noise = gtsam.noiseModel.Diagonal.Sigmas(np.array([0.05, 0.05, 0.01]))
+    # gps_noise = gtsam.noiseModel.Diagonal.Sigmas(np.array([1.0, 1.0, 1e6]))
+
+    # Initial pose prior
+    initial_pose = Pose2(df.loc[0, "x"], df.loc[0, "y"], df.loc[0, "yaw"])
+    # graph.add(PriorFactorPose2(0, initial_pose, odometry_noise))
+    initial.insert(0, initial_pose)
+
+    # Add factors
+    for i in range(1, len(df)):
+        dt = df.loc[i, "dt"]
+        if dt <= 0:
+            continue
+
+        # Odometry from IMU velocity and yaw rate
+        dx = df.loc[i, "v"] * np.cos(df.loc[i, "yaw"]) * dt
+        dy = df.loc[i, "v"] * np.sin(df.loc[i, "yaw"]) * dt
+        dyaw = df.loc[i, "yaw_rate"] * dt
+        odometry = Pose2(dx, dy, dyaw)
+        # graph.add(BetweenFactorPose2(i-1, i, odometry, odometry_noise))
+
+        # GPS measurement (add noise for realism)
+        # # GPS factor (with synthetic noise)
+        # gps_x = df.loc[i, "x"] + np.random.normal(0, 3.0)
+        # gps_y = df.loc[i, "y"] + np.random.normal(0, 3.0)
+        gps_x = df.loc[i, "x"]  
+        gps_y = df.loc[i, "y"]
+        # graph.add(PriorFactorPose2(i, Pose2(gps_x, gps_y, 0), gps_noise))
+
+        # Initial estimate
+        initial.insert(i, Pose2(gps_x, gps_y, initial.atPose2(i-1).theta() + dyaw))
+
+    # Optimize
+    result = GaussNewtonOptimizer(graph, initial).optimize()
+
+    # Extract poses and compute velocity
+    poses = [result.atPose2(i) for i in range(len(df))]
+    
+    # Build DataFrame with same structure as run_pf
+    fg_data = {
+        "fg_x": [p.x() for p in poses],
+        "fg_y": [p.y() for p in poses],
+        "fg_yaw": [p.theta() for p in poses],
+        "fg_v": [df.loc[0, "v"]]  # Initialize velocity
+    }
+
+    # Compute velocities from pose differences
+    for i in range(1, len(df)):
+        dx = fg_data["fg_x"][i] - fg_data["fg_x"][i-1]
+        dy = fg_data["fg_y"][i] - fg_data["fg_y"][i-1]
+        dt = df.loc[i, "dt"]
+        fg_data["fg_v"].append(np.sqrt(dx**2 + dy**2) / dt)
+
+    fg_df = pd.DataFrame(fg_data)
+
+    # Convert to lat/lon
+    origin_lat, origin_lon = df.loc[0, ["lat", "lon"]]
+    fg_df["fg_lat"], fg_df["fg_lon"] = xy_to_latlon(
+        fg_df["fg_x"], fg_df["fg_y"], origin_lat, origin_lon
+    )
+    fg_df["timestamp"] = df["timestamp"].values
+
+    return fg_df

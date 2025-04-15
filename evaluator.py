@@ -37,6 +37,11 @@ def compute_haversine_rmse(
     elif algorithm == "pf":
         lon_col = "pf_lon"
         lat_col = "pf_lat"
+    elif algorithm.lower() == "fg":
+        lat_col = "fg_lat"
+        lon_col = "fg_lon"
+    else:
+        raise ValueError(f"Unknown algorithm: {algorithm}")
 
     lat_pred = ekf_estimates[lat_col].values
     lon_pred = ekf_estimates[lon_col].values
